@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Panel de Ventas - Dragón Naranja</title>
+  <title>Panel de Ventas - El Mago Store</title>
   <style>
     body { background-color: #121212; color: #ffffff; font-family: 'Segoe UI', sans-serif; padding: 15px; margin: 0; padding-bottom: 80px;}
     h2, h3 { color: #00ffcc; margin: 0;}
@@ -11,7 +11,6 @@
     .header-fijo { position: sticky; top: 0; background-color: #121212; padding-top: 10px; z-index: 100; border-bottom: 2px solid #333; padding-bottom: 10px;}
     .header-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
     
-    /* PANEL DE TASAS EN VIVO */
     .panel-tasas { background: #1e1e1e; padding: 8px 12px; border-radius: 6px; border: 1px solid #444; font-size: 0.85em; text-align: left; cursor: pointer; line-height: 1.5; box-shadow: 0 2px 4px rgba(0,0,0,0.5);}
     .panel-tasas:active { background: #2a2a2a; }
     
@@ -42,7 +41,7 @@
 
   <div class="header-fijo">
     <div class="header-top">
-      <h2 style="display: flex; align-items: center; gap: 5px; font-size: 1.5em;">🧙‍♂️ Panel</h2>
+      <h2 style="display: flex; align-items: center; gap: 5px; font-size: 1.5em;">🧙‍♂️ El Mago Store</h2>
       
       <div class="panel-tasas" onclick="cargarTasasEnVivo()">
         <span style="color:#00ffcc; font-weight: bold;">USDT:</span> <span id="t-usdt">Cargando...</span><br>
@@ -51,10 +50,10 @@
       </div>
     </div>
 
+    <input type="text" id="buscador" placeholder="🔍 Buscar juego (ej: Free Fire)..." onkeyup="filtrarJuegos()">
+
     <div class="card" style="margin-bottom: 5px; padding: 10px;">
-      <label style="font-weight: bold; font-size: 0.9em;">Tasa a usar para el cálculo:</label>
-      <input type="number" id="tasaDia" placeholder="Ej: 36.50" oninput="renderizarApp()" style="font-size: 1.1em; font-weight: bold;">
-      
+      <input type="number" id="tasaDia" placeholder="Tasa del día" oninput="renderizarApp()" style="font-size: 1.1em; font-weight: bold;">
       <div class="acciones-respaldo">
         <button class="btn-respaldo" onclick="exportarDatos()">💾 Guardar</button>
         <button class="btn-respaldo" onclick="document.getElementById('fileInput').click()">📂 Cargar</button>
@@ -100,51 +99,26 @@
       localStorage.setItem('datosPM', JSON.stringify(pagoMovil));
     }
 
-    // FUNCIÓN PARA FORMATEAR MONEDA (Ej: 1.050,00)
     function formatearNumero(numero) {
-      // Usamos el estándar 'de-DE' que asegura el punto para miles y coma para decimales
       return new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(numero);
     }
 
-    // CONEXIÓN ROBUSTA DE TASAS EN VIVO CON DOS OPCIONES
     async function cargarTasasEnVivo() {
       document.getElementById('t-usdt').innerText = "...";
       document.getElementById('t-bcv').innerText = "...";
       document.getElementById('t-eur').innerText = "...";
-      
       try {
-        // Opción 1: API PyDolarVenezuela (Muy confiable y directa)
         const resDolar = await fetch('https://pydolarvenezuela-api.vercel.app/api/v1/dollar');
         const dataDolar = await resDolar.json();
-        
         const resEuro = await fetch('https://pydolarvenezuela-api.vercel.app/api/v1/euro');
         const dataEuro = await resEuro.json();
-
         document.getElementById('t-usdt').innerText = formatearNumero(dataDolar.monitors.binance.price) + " Bs.";
         document.getElementById('t-bcv').innerText = formatearNumero(dataDolar.monitors.bcv.price) + " Bs.";
         document.getElementById('t-eur').innerText = formatearNumero(dataEuro.monitors.bcv.price) + " Bs.";
-
-      } catch (error1) {
-        try {
-          // Opción 2: DolarAPI directa en caso de que la primera falle
-          const [resUsdt, resBcv, resEur] = await Promise.all([
-            fetch('https://ve.dolarapi.com/v1/dolares/binance'),
-            fetch('https://ve.dolarapi.com/v1/dolares/oficial'),
-            fetch('https://ve.dolarapi.com/v1/euros/oficial')
-          ]);
-          
-          const dataUsdt = await resUsdt.json();
-          const dataBcv = await resBcv.json();
-          const dataEur = await resEur.json();
-
-          document.getElementById('t-usdt').innerText = formatearNumero(dataUsdt.promedio) + " Bs.";
-          document.getElementById('t-bcv').innerText = formatearNumero(dataBcv.promedio) + " Bs.";
-          document.getElementById('t-eur').innerText = formatearNumero(dataEur.promedio) + " Bs.";
-        } catch (error2) {
-          document.getElementById('t-usdt').innerText = "Sin conexión";
-          document.getElementById('t-bcv').innerText = "Sin conexión";
-          document.getElementById('t-eur').innerText = "Sin conexión";
-        }
+      } catch (e) {
+        document.getElementById('t-usdt').innerText = "Sin conexión";
+        document.getElementById('t-bcv').innerText = "Sin conexión";
+        document.getElementById('t-eur').innerText = "Sin conexión";
       }
     }
 
@@ -153,13 +127,12 @@
       localStorage.setItem('tasaRecargas', document.getElementById('tasaDia').value);
       const contenedor = document.getElementById('contenedorJuegos');
       contenedor.innerHTML = '';
-
       for (const juego in catalogo) {
-        let html = `<div class="card">
+        let html = `<div class="card juego-card" data-nombre="${juego.toLowerCase()}">
           <div class="categoria-header">
             <span class="categoria-titulo">🎮 ${juego}</span>
             <div style="display: flex; gap: 5px;">
-              <button class="btn-copiar btn-pequeno" onclick="copiarJuego('${juego}')">📋 Copiar</button>
+              <button class="btn-copiar btn-pequeno" onclick="copiarJuego('${juego}')">📋</button>
               <button class="btn-peligro btn-pequeno" onclick="borrarCategoria('${juego}')">X</button>
             </div>
           </div>
@@ -168,15 +141,11 @@
             <input type="number" id="p_${juego.replace(/\s/g,'')}" placeholder="$" style="width:30%">
             <button style="width:20%" onclick="agregarProducto('${juego}')">+</button>
           </div>`;
-        
         catalogo[juego].forEach((item, i) => {
-          // Aplicamos el nuevo formato visual
-          const precioFormateado = formatearNumero(item.usd * tasa);
-          
           html += `<div class="item">
             <div class="item-top">
               <div class="item-info"><strong>${item.nombre}</strong><br><small style="color:#aaa;">$${item.usd}</small></div>
-              <div class="precio-bs">Bs. ${precioFormateado}</div>
+              <div class="precio-bs">Bs. ${formatearNumero(item.usd * tasa)}</div>
             </div>
             <div class="acciones">
               <button class="btn-mover btn-pequeno" onclick="moverArriba('${juego}', ${i})">⬆️</button>
@@ -188,6 +157,13 @@
         });
         contenedor.innerHTML += html + `</div>`;
       }
+    }
+
+    function filtrarJuegos() {
+      let filter = document.getElementById('buscador').value.toLowerCase();
+      document.querySelectorAll('.juego-card').forEach(card => {
+        card.style.display = card.getAttribute('data-nombre').includes(filter) ? "" : "none";
+      });
     }
 
     function agregarCategoria() {
@@ -202,7 +178,6 @@
     }
     function borrarProducto(j, i) { catalogo[j].splice(i,1); guardarLocal(); renderizarApp(); }
     function borrarCategoria(j) { if(confirm('¿Borrar juego?')) { delete catalogo[j]; guardarLocal(); renderizarApp(); } }
-
     function editarProducto(j, i) {
       const item = catalogo[j][i];
       const nuevoN = prompt("Modificar producto:", item.nombre);
@@ -212,69 +187,38 @@
       const pParsed = parseFloat(nuevoP);
       if (nuevoN.trim() !== "" && !isNaN(pParsed)) { catalogo[j][i] = { nombre: nuevoN.trim(), usd: pParsed }; guardarLocal(); renderizarApp(); }
     }
-
     function moverArriba(j, i) { if (i > 0) { let temp = catalogo[j][i]; catalogo[j][i] = catalogo[j][i - 1]; catalogo[j][i - 1] = temp; guardarLocal(); renderizarApp(); } }
     function moverAbajo(j, i) { if (i < catalogo[j].length - 1) { let temp = catalogo[j][i]; catalogo[j][i] = catalogo[j][i + 1]; catalogo[j][i + 1] = temp; guardarLocal(); renderizarApp(); } }
 
     function obtenerFechaHora() {
       const ahora = new Date();
-      const dia = String(ahora.getDate()).padStart(2, '0');
-      const mes = String(ahora.getMonth() + 1).padStart(2, '0');
-      const anio = ahora.getFullYear();
-      let hora = ahora.getHours();
-      const min = String(ahora.getMinutes()).padStart(2, '0');
-      const ampm = hora >= 12 ? 'pm' : 'am';
-      hora = hora % 12; hora = hora ? hora : 12; 
-      return { fecha: `${dia}/${mes}/${anio}`, hora: `${hora}:${min}${ampm}` };
+      return { fecha: ahora.toLocaleDateString(), hora: ahora.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) };
     }
 
     function copiarJuego(j) {
       const t = parseFloat(document.getElementById('tasaDia').value) || 0;
       if (t === 0) { alert("Agrega la tasa primero."); return; }
-      if (catalogo[j].length === 0) { return; }
-
       let txt = `🔥 *${j.toUpperCase()}* 🔥\n\n`;
-      catalogo[j].forEach(i => { 
-        // Aplicamos el formato al copiar para WhatsApp
-        const precioFormateado = formatearNumero(i.usd * t);
-        txt += `▪️ ${i.nombre} ➡️ *Bs.\xA0${precioFormateado}*\n`; 
-      });
-
+      catalogo[j].forEach(i => { txt += `▪️ ${i.nombre} ➡️ *Bs.\xA0${formatearNumero(i.usd * t)}*\n`; });
       txt += `\n.........................................\n`;
-      txt += `PAGO MÓVIL 📲 \n`;
-      txt += `Cédula:     ${pagoMovil.ci}\n`;
-      txt += `TLF:      ${pagoMovil.tlf}\n`;
-      txt += `${pagoMovil.banco}.     ${pagoMovil.codigo}\n`;
-      txt += `.........................................\n\n`;
-      
+      txt += `PAGO MÓVIL 📲 \nCédula: ${pagoMovil.ci}\nTLF: ${pagoMovil.tlf}\n${pagoMovil.banco}. ${pagoMovil.codigo}\n.........................................\n\n`;
       const dh = obtenerFechaHora();
-      txt += `Fecha: ${dh.fecha}\n`;
-      txt += `Hora: ${dh.hora}`;
-
-      const textArea = document.createElement("textarea");
-      textArea.value = txt;
-      textArea.style.position = "fixed"; textArea.style.opacity = "0";
-      document.body.appendChild(textArea);
-      textArea.focus(); textArea.select();
-      try { document.execCommand('copy') ? alert('¡Copiado con éxito!') : alert('Fallo al copiar.'); } catch (err) {}
-      document.body.removeChild(textArea);
+      txt += `Fecha: ${dh.fecha} Hora: ${dh.hora}`;
+      navigator.clipboard.writeText(txt).then(() => alert('¡Copiado con éxito!'));
     }
 
     function exportarDatos() {
-      const dataStr = JSON.stringify(catalogo);
-      const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
-      const link = document.createElement('a'); link.setAttribute('href', dataUri); link.setAttribute('download', 'respaldo_precios.json'); link.click();
+      const dataStr = 'data:application/json;charset=utf-8,'+ encodeURIComponent(JSON.stringify(catalogo));
+      const link = document.createElement('a'); link.setAttribute('href', dataStr); link.setAttribute('download', 'respaldo.json'); link.click();
     }
     function importarDatos(event) {
       const reader = new FileReader();
-      reader.onload = (e) => { catalogo = JSON.parse(e.target.result); guardarLocal(); renderizarApp(); alert("¡Respaldo cargado con éxito!"); };
+      reader.onload = (e) => { catalogo = JSON.parse(e.target.result); guardarLocal(); renderizarApp(); };
       reader.readAsText(event.target.files[0]);
     }
 
-    // Iniciar
     renderizarApp();
-    cargarTasasEnVivo(); // Carga las tasas automáticamente
+    cargarTasasEnVivo();
   </script>
 </body>
 </html>
-
